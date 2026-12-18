@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { availableActions } from "@/lib/domain/transitions";
 import { STATUSES, type Action, type RequestEntity, type Status, type User } from "@/lib/domain/types";
 import { api, ApiError } from "@/lib/client/api";
@@ -53,12 +53,15 @@ export default function Dashboard() {
   const [aiText, setAiText] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
 
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const user = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
   const nameOf = useCallback((id: string) => users.find((u) => u.id === id)?.name ?? id, [users]);
 
   const notify = (type: "error" | "success", message: string) => {
     setToast({ type, message });
-    setTimeout(() => setToast(null), 4500);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 4500);
   };
 
   // Load demo users once, restore last selection.
@@ -67,9 +70,14 @@ export default function Dashboard() {
       .then((list) => {
         setUsers(list);
         const saved = localStorage.getItem("userId");
-        setUserId(list.find((u) => u.id === saved)?.id ?? list[0]?.id ?? "");
+        const nextId = list.find((u) => u.id === saved)?.id ?? list[0]?.id ?? "";
+        setUserId(nextId);
+        if (!nextId) setLoading(false);
       })
-      .catch((e: Error) => notify("error", e.message));
+      .catch((e: Error) => {
+        notify("error", e.message);
+        setLoading(false);
+      });
   }, []);
 
   const load = useCallback(async () => {
@@ -240,7 +248,13 @@ export default function Dashboard() {
           {loading && <p className="muted">Loading…</p>}
           {!loading && visible.length === 0 && (
             <div className="card empty">
-              {user?.role === "REVIEWER" ? "No submitted requests to review." : "No requests yet. Create your first draft."}
+              {users.length === 0
+                ? "No users found. If using Supabase, run supabase/schema.sql to seed demo users."
+                : filter !== "ALL"
+                  ? `No ${STATUS_LABEL[filter].toLowerCase()} requests.`
+                  : user?.role === "REVIEWER"
+                    ? "No submitted requests to review."
+                    : "No requests yet. Create your first draft."}
             </div>
           )}
 

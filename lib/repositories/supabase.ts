@@ -31,8 +31,10 @@ export class SupabaseRepository implements Repository {
   private db: SupabaseClient;
 
   constructor(url: string, serviceRoleKey: string) {
+    // Normalize in case the user pastes a Data API URL ending in /rest/v1/.
+    const baseUrl = url.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
     // Service-role key is used server-side only (never shipped to the browser).
-    this.db = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
+    this.db = createClient(baseUrl, serviceRoleKey.trim(), { auth: { persistSession: false } });
   }
 
   async listUsers(): Promise<User[]> {
@@ -59,7 +61,12 @@ export class SupabaseRepository implements Repository {
     const row = check(
       await this.db
         .from("requests")
-        .insert({ title: input.title, description: input.description, created_by: input.createdBy })
+        .insert({
+          title: input.title,
+          description: input.description,
+          status: "DRAFT",
+          created_by: input.createdBy,
+        })
         .select("*")
         .single(),
     );

@@ -14,7 +14,7 @@ npm run dev        # http://localhost:3000
 With no env vars set the app uses an **in-memory store** seeded with 3 users and 3 demo requests. Use the **"Acting as"** dropdown to switch between Alice/Bob (Creators) and Carol (Reviewer).
 
 ```bash
-npm test           # 11 unit tests (transition rules + service rules)
+npm test           # unit & API route tests (transitions, service, LLM extraction, REST routes)
 npm run typecheck
 npm run build
 ```
@@ -27,8 +27,10 @@ Copy `.env.example` to `.env.local`. **All are optional.**
 |---|---|
 | `SUPABASE_URL` | Supabase project URL. With the key below, switches storage from memory to Postgres. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side only key. Never exposed to the browser. |
-| `ANTHROPIC_API_KEY` | Enables LLM extraction. Without it, a rule-based fallback is used. |
-| `ANTHROPIC_MODEL` | Defaults to `claude-sonnet-5-5`. |
+| `GROQ_API_KEY` | Enables LLM extraction via Groq (free tier available). Without any LLM key, a rule-based fallback is used. |
+| `GROQ_MODEL` | Defaults to `openai/gpt-oss-20b`. |
+| `ANTHROPIC_API_KEY` | Optional alternative LLM provider (used when `GROQ_API_KEY` is not set). |
+| `ANTHROPIC_MODEL` | Defaults to `claude-sonnet-4-5`. |
 
 ### Using Supabase
 1. Create a Supabase project.
